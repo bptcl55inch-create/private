@@ -2969,5 +2969,17 @@
       });
     })();
   </script>
+
+  <audio id="bgmAudio" src="https://files.catbox.moe/h47ofc.mp3" preload="auto" loop></audio>
+  <script>
+    (() => {
+      const audio = document.getElementById("bgmAudio");
+      if (!audio) return;
+      const playAudio = () => audio.play().catch(() => {});
+      window.addEventListener("load", playAudio, { once: true });
+      document.addEventListener("pointerdown", playAudio, { once: true });
+      document.addEventListener("keydown", playAudio, { once: true });
+    })();
+  </script>
 </body>
 </html>
