@@ -127,8 +127,8 @@
       left: 50%;
       bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
       transform: translateX(-50%) translateY(10px);
-      width: min(92vw, 310px);
-      padding: 14px 16px;
+      width: min(92vw, 270px);
+      padding: 12px 14px;
       border-radius: 20px;
       border: 1px solid rgba(244, 186, 212, 0.30);
       background: rgba(24, 12, 20, 0.88);
@@ -137,7 +137,7 @@
       box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
       display: none;
       flex-direction: column;
-      gap: 11px;
+      gap: 8px;
       z-index: 20;
       font-size: 12.5px;
       color: #f9e4ee;
@@ -148,41 +148,7 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .tune-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-    }
-
-    .tune-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: #f472b6;
-      cursor: pointer;
-    }
-
-    .tune-slider {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .tune-slider-head {
-      display: flex;
-      justify-content: space-between;
-      color: rgba(252, 224, 236, 0.86);
-    }
-
-    .tune-slider input[type="range"] {
-      width: 100%;
-      accent-color: #f472b6;
-      cursor: pointer;
-    }
-
     .tune-reset {
-      margin-top: 2px;
       width: 100%;
       justify-content: center;
       padding: 8px 14px;
@@ -235,40 +201,6 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <div id="tunePanel" class="tune-panel" aria-label="Tùy chỉnh ảnh quà">
-      <label class="tune-row">
-        <span>Hiện 3 bé Chiikawa mặc định</span>
-        <input id="optXmas" type="checkbox" checked />
-      </label>
-      <label class="tune-row">
-        <span>Standee Paper Mario 3D</span>
-        <input id="optMario3D" type="checkbox" checked />
-      </label>
-      <label class="tune-row">
-        <span>Tách nền tự động</span>
-        <input id="optStrip" type="checkbox" checked />
-      </label>
-      <label class="tune-row">
-        <span>Lọc chữ/mây nền</span>
-        <input id="optCloudText" type="checkbox" checked />
-      </label>
-      <label class="tune-row">
-        <span>Giữ bố cục gốc khi nhiều ảnh</span>
-        <input id="optOrigLayout" type="checkbox" checked />
-      </label>
-      <div class="tune-slider">
-        <div class="tune-slider-head">
-          <span>Ngưỡng tách nền</span>
-          <span id="valTol">35</span>
-        </div>
-        <input id="optTol" type="range" min="5" max="90" value="35" />
-      </div>
-      <div class="tune-slider">
-        <div class="tune-slider-head">
-          <span>Gộp nét viền</span>
-          <span id="valClose">4</span>
-        </div>
-        <input id="optClose" type="range" min="1" max="10" value="4" />
-      </div>
       <button id="resetDefaultBtn" class="btn tune-reset" type="button" hidden>
         Quay về 3 bé mặc định
       </button>
@@ -320,15 +252,16 @@
       const canvas = document.getElementById("scene");
       const ctx = canvas.getContext("2d");
 
-      const optXmas = document.getElementById("optXmas");
-      const optMario3D = document.getElementById("optMario3D");
-      const optStrip = document.getElementById("optStrip");
-      const optCloudText = document.getElementById("optCloudText");
-      const optOrigLayout = document.getElementById("optOrigLayout");
-      const optTol = document.getElementById("optTol");
-      const optClose = document.getElementById("optClose");
-      const valTol = document.getElementById("valTol");
-      const valClose = document.getElementById("valClose");
+      // Khóa cứng chế độ mặc định (không còn chú thích/checkbox trên giao diện)
+      const FIXED_OPTS = {
+        xmasDefault: true,
+        mario3D: true,
+        autoStrip: true,
+        dropCloudText: true,
+        origLayout: true,
+        tol: 0.35,
+        closeR: 4,
+      };
 
       let toastTimer = null;
       function showToast(msg) {
@@ -1484,7 +1417,7 @@
           });
           layoutGiftSprites(next);
           builtInXmasSprites = next;
-          if (!isUsingCustomImages && optXmas.checked) {
+          if (!isUsingCustomImages && FIXED_OPTS.xmasDefault) {
             giftSprites = builtInXmasSprites;
           }
         };
@@ -1513,7 +1446,7 @@
           }
           return;
         }
-        const wantOrig = optOrigLayout.checked && list.some((it) => it.hasOrigPos);
+        const wantOrig = FIXED_OPTS.origLayout && list.some((it) => it.hasOrigPos);
         if (wantOrig) {
           const worldSpan = 1.98;
           for (let i = 0; i < n; i++) {
@@ -1617,10 +1550,10 @@
         const srcData = srcC.getContext("2d").getImageData(0, 0, W, H).data;
         const N = W * H;
 
-        const doStrip = optStrip.checked;
-        const dropCloudText = optCloudText.checked;
-        const tol = Number(optTol.value) / 100;
-        const groupR = clamp(Number(optClose.value), 1, 10);
+        const doStrip = FIXED_OPTS.autoStrip;
+        const dropCloudText = FIXED_OPTS.dropCloudText;
+        const tol = FIXED_OPTS.tol;
+        const groupR = clamp(FIXED_OPTS.closeR, 1, 10);
 
         if (!doStrip) {
           const mask = new Uint8Array(N);
@@ -1796,31 +1729,6 @@
         });
       }
 
-      function loadConfiguredImages() {
-        if (!Array.isArray(GIFT_IMAGES) || GIFT_IMAGES.length === 0) return;
-        let done = 0;
-        const loaded = [];
-        GIFT_IMAGES.forEach((entry) => {
-          const src = typeof entry === "string" ? entry : entry.src;
-          const img = new Image();
-          img.crossOrigin = "anonymous";
-          img.onload = () => {
-            loaded.push({ img, meta: typeof entry === "object" ? entry : null });
-            if (++done === GIFT_IMAGES.length) {
-              rawLoadedImages = loaded;
-              rebuildSpritesFromRaw();
-            }
-          };
-          img.onerror = () => {
-            if (++done === GIFT_IMAGES.length && loaded.length > 0) {
-              rawLoadedImages = loaded;
-              rebuildSpritesFromRaw();
-            }
-          };
-          img.src = src;
-        });
-      }
-
       const bodyCloud = new PointCloud(32000);
       const lidCloud = new PointCloud(24000);
       const flowerCloud = new PointCloud(22000);
@@ -1866,12 +1774,12 @@
         canvas.height = Math.round(viewH * dpr);
 
         const aspect = viewW / viewH;
-        let tw = Math.min(620, Math.max(340, Math.round(viewW * 0.62)));
+        let tw = Math.min(920, Math.max(520, Math.round(viewW * 0.85)));
         let th = Math.round(tw / aspect);
-        if (tw * th > 250000) {
-          const s = Math.sqrt(250000 / (tw * th));
-          tw = Math.max(240, Math.round(tw * s));
-          th = Math.max(240, Math.round(th * s));
+        if (tw * th > 560000) {
+          const s = Math.sqrt(560000 / (tw * th));
+          tw = Math.max(360, Math.round(tw * s));
+          th = Math.max(360, Math.round(th * s));
         }
         bufW = tw; bufH = th;
         offCanvas.width = bufW; offCanvas.height = bufH;
@@ -1918,32 +1826,9 @@
       tunePanel.addEventListener("click", (e) => e.stopPropagation());
       document.addEventListener("click", () => tunePanel.classList.remove("open"));
 
-      let reextractTimer = null;
-      const scheduleReextract = () => {
-        valTol.textContent = optTol.value;
-        valClose.textContent = optClose.value;
-        if (!isUsingCustomImages) return;
-        if (reextractTimer) clearTimeout(reextractTimer);
-        reextractTimer = setTimeout(rebuildSpritesFromRaw, 120);
-      };
-      optStrip.addEventListener("change", scheduleReextract);
-      optCloudText.addEventListener("change", scheduleReextract);
-      optOrigLayout.addEventListener("change", () => { layoutGiftSprites(giftSprites); });
-      optXmas.addEventListener("change", () => {
-        if (isUsingCustomImages) return;
-        giftSprites = optXmas.checked ? builtInXmasSprites : [];
-        if (state.opening) { useCustomPopClock = true; giftPopTime = 0; }
-        showToast(optXmas.checked ? "Đã bật 3 bé Chiikawa Giáng Sinh" : "Đã ẩn 3 bé mặc định");
-      });
-      optMario3D.addEventListener("change", () => {
-        showToast(optMario3D.checked ? "Đã bật standee Paper Mario 3D" : "Đã chuyển về góc nhìn phẳng");
-      });
-      optTol.addEventListener("input", scheduleReextract);
-      optClose.addEventListener("input", scheduleReextract);
-
       resetDefaultBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        rawLoadedImages = []; isUsingCustomImages = false; optXmas.checked = true;
+        rawLoadedImages = []; isUsingCustomImages = false;
         giftSprites = builtInXmasSprites;
         useCustomPopClock = state.opening; giftPopTime = 0;
         imgBtnLabel.textContent = "Chọn ảnh"; resetDefaultBtn.hidden = true;
@@ -2040,7 +1925,7 @@
           const moved = Math.hypot(x - state.downX, y - state.downY);
           if (state.draggingMode === "pullL" && (moved < 12 || state.pullL > 0.38)) state.autoPullL = true;
           else if (state.draggingMode === "pullR" && (moved < 12 || state.pullR > 0.38)) state.autoPullR = true;
-          else if (state.draggingMode === "orbit" && moved < 10 && state.opening && giftSprites.length > 0 && optMario3D.checked) {
+          else if (state.draggingMode === "orbit" && moved < 10 && state.opening && giftSprites.length > 0 && FIXED_OPTS.mario3D) {
             let hitItem = null, bestZ = Infinity;
             for (let i = 0; i < giftSprites.length; i++) {
               const it = giftSprites[i], pr = it.lastProj;
@@ -2188,8 +2073,7 @@
         const rim = Math.pow(1 - Math.max(0, uz), 2.3) * 0.24;
         const av = Math.abs(vNorm);
         const base = av > 0.80 ? PALETTE.ribbonEdge : mixRGB(PALETTE.ribbonBase, PALETTE.ribbonHi, 0.35 + (1 - av) * 0.25);
-        const gridLine = (Math.abs((uNorm * 18) % 1) < 0.08 || Math.abs(((vNorm + 1) * 4) % 1) < 0.09) ? 0.90 : 1.0;
-        const shade = clamp((0.50 + 0.48 * diffKey + 0.20 * diffFill + rim) * gridLine, 0.42, 1.28);
+        const shade = clamp(0.54 + 0.46 * diffKey + 0.20 * diffFill + rim, 0.46, 1.28);
         return [clamp(base[0] * shade + 255 * spec * 0.58, 0, 255), clamp(base[1] * shade + 236 * spec * 0.54, 0, 255), clamp(base[2] * shade + 246 * spec * 0.58, 0, 255)];
       }
 
@@ -2383,7 +2267,7 @@
         const maxW = n === 1 ? 1.88 : n === 2 ? 0.96 : allXmas ? 0.86 : n === 3 ? 0.80 : 0.64;
         const maxH = n === 1 ? 1.56 : n === 2 ? 0.98 : allXmas ? 0.92 : n === 3 ? 0.86 : 0.68;
         const scaleX = canvas.width / bufW, scaleY = canvas.height / bufH;
-        const marioMode = optMario3D.checked;
+        const marioMode = FIXED_OPTS.mario3D;
 
         const toCamPos = (wx, wy, wz) => {
           const tx = wx - state.targetX, ty = wy - state.targetY;
@@ -2419,31 +2303,23 @@
           const roll = item.baseTilt + Math.sin(t * 1.9 + item.phase) * 0.032 * sizeU;
 
           let Rx, Ry, Rz, Ux, Uy, Uz, Nx, Ny, Nz, relAngle;
-          if (marioMode) {
-            const cardYaw = item.cardYaw + item.spinAngle + Math.sin(t * 1.35 + item.phase) * 0.038 * sizeU;
-            const cyC = Math.cos(cardYaw), syC = Math.sin(cardYaw), cr = Math.cos(roll), sr = Math.sin(roll);
-            Rx = cyC * cr; Ry = sr; Rz = -syC * cr;
-            Ux = -cyC * sr; Uy = cr; Uz = syC * sr;
-            Nx = syC; Ny = 0; Nz = cyC;
-            relAngle = cardYaw - state.yaw;
-          } else {
-            const cr = Math.cos(roll), sr = Math.sin(roll);
-            const rwx = cy, rwy = 0, rwz = -sy, uwx = sy * sp, uwy = cp, uwz = cy * sp;
-            Rx = rwx * cr + uwx * sr; Ry = rwy * cr + uwy * sr; Rz = rwz * cr + uwz * sr;
-            Ux = -rwx * sr + uwx * cr; Uy = -rwy * sr + uwy * cr; Uz = -rwz * sr + uwz * cr;
-            Nx = -sy * cp; Ny = sp; Nz = cy * cp; relAngle = 0;
-          }
+          const cardYaw = item.cardYaw + item.spinAngle + Math.sin(t * 1.35 + item.phase) * 0.038 * sizeU;
+          const cyC = Math.cos(cardYaw), syC = Math.sin(cardYaw), cr = Math.cos(roll), sr = Math.sin(roll);
+          Rx = cyC * cr; Ry = sr; Rz = -syC * cr;
+          Ux = -cyC * sr; Uy = cr; Uz = syC * sr;
+          Nx = syC; Ny = 0; Nz = cyC;
+          relAngle = cardYaw - state.yaw;
           const nCam = toCamDir(Nx, Ny, Nz), scBuf = fovScale / zCam;
-          const sx = (halfW + cCam[0] * scBuf) * scaleX, syC = (halfH - cCam[1] * scBuf) * scaleY;
-          item.lastProj = { sx: sx / dpr, sy: syC / dpr, hw: Math.max(22, (worldW * 0.56 * scBuf * scaleX) / dpr), hh: Math.max(28, (worldH * 0.56 * scBuf * scaleY) / dpr), zCam };
-          projected.push({ item, zCam, sx, syC, wx, wy, wz, cCam, nCam, Rx, Ry, Rz, Ux, Uy, Uz, Nx, Ny, Nz, worldW, worldH, fullHalfW, fullHalfH, curScale, sizeU, relAngle, scBuf });
+          const sx = (halfW + cCam[0] * scBuf) * scaleX, syC2 = (halfH - cCam[1] * scBuf) * scaleY;
+          item.lastProj = { sx: sx / dpr, sy: syC2 / dpr, hw: Math.max(22, (worldW * 0.56 * scBuf * scaleX) / dpr), hh: Math.max(28, (worldH * 0.56 * scBuf * scaleY) / dpr), zCam };
+          projected.push({ item, zCam, sx, syC: syC2, wx, wy, wz, cCam, nCam, Rx, Ry, Rz, Ux, Uy, Uz, Nx, Ny, Nz, worldW, worldH, fullHalfW, fullHalfH, curScale, sizeU, relAngle, scBuf });
         }
 
         projected.sort((a, b) => b.zCam - a.zCam);
         const zBias = 0.028;
         for (let i = 0; i < projected.length; i++) {
           const p = projected[i], item = p.item;
-          const halfThick = marioMode ? 0.032 * p.curScale : 0;
+          const halfThick = 0.032 * p.curScale;
           const faceSign = p.nCam[2] >= 0 ? 1 : -1, facingAbs = Math.abs(p.nCam[2]);
           const projFn = (lx, ly, zOff) => {
             const cP = toCamPos(p.wx + p.Rx * lx + p.Ux * ly + p.Nx * zOff, p.wy + p.Ry * lx + p.Uy * ly + p.Ny * zOff, p.wz + p.Rz * lx + p.Uz * ly + p.Nz * zOff);
@@ -2476,7 +2352,7 @@
           spCtx.save(); spCtx.globalAlpha = 0.28 * smoothstep(0.15, 0.85, p.sizeU); spCtx.fillStyle = halo;
           spCtx.beginPath(); spCtx.arc(cLocalX, cLocalY, haloR, 0, TAU); spCtx.fill(); spCtx.restore();
 
-          if (marioMode && halfThick > 0.002) {
+          if (halfThick > 0.002) {
             spCtx.save();
             for (let el = 0; el < 6; el++) {
               const frac = el / 6;
@@ -2486,9 +2362,9 @@
             spCtx.restore();
           }
 
-          drawQuadPerspective(spCtx, (!marioMode || faceSign > 0) ? item.canvas : item.backCanvas, item.sw, item.sh, projFn, p.fullHalfW, p.fullHalfH, marioMode ? faceSign * halfThick : 0, rx0, ry0);
+          drawQuadPerspective(spCtx, faceSign > 0 ? item.canvas : item.backCanvas, item.sw, item.sh, projFn, p.fullHalfW, p.fullHalfH, faceSign * halfThick, rx0, ry0);
 
-          if (marioMode && facingAbs < 0.26) {
+          if (facingAbs < 0.26) {
             const eTop = projFn(0, p.fullHalfH * 0.80, 0), eBot = projFn(0, -p.fullHalfH * 0.80, 0);
             if (eTop && eBot) {
               spCtx.save();
@@ -2500,7 +2376,7 @@
             }
           }
 
-          if (marioMode && facingAbs > 0.14) {
+          if (facingAbs > 0.14) {
             spCtx.save(); spCtx.globalCompositeOperation = "source-atop";
             const sheenR = Math.max(pxW, pxH) * 0.62;
             const sheenPos = Math.sin(p.relAngle * 1.9 + t * 0.72 + item.phase) * sheenR * 0.85;
@@ -2513,7 +2389,7 @@
 
           const ancAlpha = smoothstep(0.32, 1.0, p.sizeU);
           if (ancAlpha > 0.02) {
-            const zBead = marioMode ? faceSign * (halfThick + 0.010) : 0.01;
+            const zBead = faceSign * (halfThick + 0.010);
             const starBase = Math.max(pxW, pxH);
             if (item.rimBeads) {
               for (let k = 0; k < item.rimBeads.length; k++) {
@@ -2552,11 +2428,8 @@
             const py = by0 + y, dy = (halfH - py) / fovScale, zRow = py * bufW, dRow = y * oStride;
             for (let x = 0; x < bw; x++) {
               const px = bx0 + x, idx = zRow + px;
-              let zCard = p.zCam;
-              if (marioMode) {
-                const dx = (px - halfW) / fovScale, denom = p.nCam[0] * dx + p.nCam[1] * dy - p.nCam[2];
-                if (Math.abs(denom) > 0.14) zCard = clamp((dotCN - p.nCam[2] * camDist) / denom, p.zCam - maxSpan, p.zCam + maxSpan);
-              }
+              const dx = (px - halfW) / fovScale, denom = p.nCam[0] * dx + p.nCam[1] * dy - p.nCam[2];
+              const zCard = Math.abs(denom) > 0.14 ? clamp((dotCN - p.nCam[2] * camDist) / denom, p.zCam - maxSpan, p.zCam + maxSpan) : p.zCam;
               const occluded = zBuf[idx] + zBias < zCard;
               const oo = (dRow + x) << 2;
               od[oo] = 255; od[oo + 1] = 255; od[oo + 2] = 255; od[oo + 3] = occluded ? 0 : 255;
@@ -2573,10 +2446,7 @@
 
       function drawHandlesOverlay(t) {
         if (state.opening) {
-          if (state.openTime > 3.1 && giftSprites.length > 0 && optMario3D.checked) {
-            hintEl.textContent = "Kéo để xoay 360° · Chạm vào bé để xoay lật";
-            hintEl.classList.add("visible");
-          } else hintEl.classList.remove("visible");
+          hintEl.classList.remove("visible");
           return;
         }
         if (state.weaveTime < T_WEAVE) { hintEl.classList.remove("visible"); return; }
@@ -2642,7 +2512,7 @@
 
         const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw), cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
         const camDist = 6.2, fovScale = Math.min(bufW, bufH) * 0.96 * state.zoom, halfW = bufW * 0.5, halfH = bufH * 0.54;
-        const dotBase = clamp(Math.round(Math.min(bufW, bufH) / 215 * (0.78 + 0.35 * state.zoom)), 1, 3);
+        const dotBase = clamp(Math.round(Math.min(bufW, bufH) / 260 * (0.78 + 0.32 * state.zoom)), 1, 2);
 
         colorBuf.fill(0); zBuf.fill(1e9); glowBuf.fill(0);
         for (let i = 0; i < stars.length; i++) {
@@ -2710,6 +2580,8 @@
         glowCtx.putImageData(glowImg, 0, 0);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(offCanvas, 0, 0, canvas.width, canvas.height);
         ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.56;
         ctx.drawImage(glowCanvas, 0, 0, canvas.width, canvas.height);
