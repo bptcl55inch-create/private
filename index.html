@@ -2971,30 +2971,51 @@
   </script>
 
  <audio id="bgmAudio" src="https://files.catbox.moe/h47ofc.mp3" preload="auto" loop playsinline></audio>
-  <script>
+ <script>
     (() => {
       const audio = document.getElementById("bgmAudio");
       if (!audio) return;
 
       let unlocked = false;
-      const tryPlay = () => {
+      const events = ["pointerdown", "touchstart", "mousedown", "click", "keydown"];
+
+      const detachUnlock = () => {
+        for (const ev of events) {
+          window.removeEventListener(ev, unlockAndPlay, true);
+          document.removeEventListener(ev, unlockAndPlay, true);
+        }
+      };
+
+      const unlockAndPlay = () => {
         if (unlocked) return;
-        audio.load();
-        audio.play().then(() => {
+        audio.muted = false;
+        audio.volume = 1;
+
+        const p = audio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            unlocked = true;
+            detachUnlock();
+          }).catch(() => {
+            // Chưa mở khóa được (VD: đang tải): giữ listener để lần chạm kế tiếp thử lại
+          });
+        } else if (!audio.paused) {
           unlocked = true;
-          cleanup();
-        }).catch(() => {});
+          detachUnlock();
+        }
       };
 
-      const events = ["pointerdown", "touchstart", "click", "keydown"];
-      const cleanup = () => {
-        for (const ev of events) document.removeEventListener(ev, tryPlay);
-      };
-
+      // Bắt ở capture phase để kể cả canvas / nút / modal chặn nổi bọt vẫn kích được
       for (const ev of events) {
-        document.addEventListener(ev, tryPlay, { passive: true });
+        window.addEventListener(ev, unlockAndPlay, { capture: true, passive: true });
+        document.addEventListener(ev, unlockAndPlay, { capture: true, passive: true });
       }
-      audio.addEventListener("canplaythrough", tryPlay, { once: true });
+
+      // Nếu nhạc đã chạy từ nguồn khác/trước đó thì khóa luôn, không can thiệp nữa
+      audio.addEventListener("playing", () => {
+        unlocked = true;
+        detachUnlock();
+      });
     })();
   </script>
 </body>
