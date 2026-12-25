@@ -2970,15 +2970,31 @@
     })();
   </script>
 
-  <audio id="bgmAudio" src="https://files.catbox.moe/h47ofc.mp3" preload="auto" loop></audio>
+ <audio id="bgmAudio" src="https://files.catbox.moe/h47ofc.mp3" preload="auto" loop playsinline></audio>
   <script>
     (() => {
       const audio = document.getElementById("bgmAudio");
       if (!audio) return;
-      const playAudio = () => audio.play().catch(() => {});
-      window.addEventListener("load", playAudio, { once: true });
-      document.addEventListener("pointerdown", playAudio, { once: true });
-      document.addEventListener("keydown", playAudio, { once: true });
+
+      let unlocked = false;
+      const tryPlay = () => {
+        if (unlocked) return;
+        audio.load();
+        audio.play().then(() => {
+          unlocked = true;
+          cleanup();
+        }).catch(() => {});
+      };
+
+      const events = ["pointerdown", "touchstart", "click", "keydown"];
+      const cleanup = () => {
+        for (const ev of events) document.removeEventListener(ev, tryPlay);
+      };
+
+      for (const ev of events) {
+        document.addEventListener(ev, tryPlay, { passive: true });
+      }
+      audio.addEventListener("canplaythrough", tryPlay, { once: true });
     })();
   </script>
 </body>
