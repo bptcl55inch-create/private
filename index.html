@@ -2019,11 +2019,109 @@
         glowBuf = glowImg.data;
       }
 
+      const XMAS_TEXT = "MERRY CHRISTMAS";
+      const XMAS_SIZE = 128;
+      const XMAS_FONT = `700 ${XMAS_SIZE}px Georgia, "Times New Roman", serif`;
+      let xmasGlyphs = null, xmasAnchor = null;
+
+      function makeXmasGlyphs() {
+        const m = document.createElement("canvas").getContext("2d");
+        m.font = XMAS_FONT;
+        return [...XMAS_TEXT].map((ch) => {
+          const adv = m.measureText(ch).width + XMAS_SIZE * 0.07;
+          const w = Math.ceil(adv + 80), h = XMAS_SIZE + 90;
+          const make = (paint) => {
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            const g = c.getContext("2d");
+            g.font = XMAS_FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+            paint(g, w / 2, h / 2);
+            return c;
+          };
+          const side = make((g, x, y) => { g.fillStyle = "#9a4568"; g.fillText(ch, x, y); });
+          const face = make((g, x, y) => {
+            const gr = g.createLinearGradient(0, y - 55, 0, y + 55);
+            gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.5, "#ffe0ec"); gr.addColorStop(1, "#f48fb8");
+            g.shadowColor = "#ff8fc2"; g.shadowBlur = 28;
+            g.strokeStyle = "#fff5fa"; g.lineWidth = 7; g.strokeText(ch, x, y);
+            g.shadowBlur = 0;
+            g.fillStyle = gr; g.fillText(ch, x, y);
+          });
+          return { ch, adv, w, h, side, face };
+        });
+      }
+
+      function drawXmasText(t, ot, lidOpenU) {
+        const START = 2.65;
+        if (!state.opening || lidOpenU < 0.55 || ot < START) { xmasAnchor = null; return; }
+        if (!xmasGlyphs) xmasGlyphs = makeXmasGlyphs();
+
+        let top = canvas.height * 0.4, cx = 0, n = 0;
+        for (const s of giftSprites) {
+          const p = s.lastProj;
+          if (!p) continue;
+          top = Math.min(top, (p.sy - p.hh) * dpr);
+          cx += p.sx * dpr; n++;
+        }
+        cx = n ? cx / n : canvas.width / 2;
+
+        const width = Math.min(canvas.width * 0.9, 620 * dpr);
+        const half = 0.58;
+        const R = width / (2 * Math.sin(half));
+        const sag = R * (1 - Math.cos(half));
+        const total = xmasGlyphs.reduce((a, g) => a + g.adv, 0);
+        const scale = (R * half * 2) / total;
+        const fs = XMAS_SIZE * scale;
+        const apex = Math.max(fs + 12 * dpr, top - sag - fs * 0.75);
+        cx = clamp(cx, width / 2 + fs * 0.5, Math.max(width / 2 + fs * 0.5, canvas.width - width / 2 - fs * 0.5));
+
+        if (!xmasAnchor) xmasAnchor = { x: cx, y: apex };
+        xmasAnchor.x = lerp(xmasAnchor.x, cx, 0.1);
+        xmasAnchor.y = lerp(xmasAnchor.y, apex, 0.1);
+
+        const depth = fs * 0.11;
+        const ex = -Math.sin(state.yaw) * depth, ey = depth * 0.75;
+        const lidGate = smoothstep(0.55, 0.95, lidOpenU);
+        let run = 0;
+
+        xmasGlyphs.forEach((g, i) => {
+          const ang = -half + ((run + g.adv / 2) / total) * half * 2;
+          run += g.adv;
+          if (g.ch === " ") return;
+          const u = clamp((ot - START - i * 0.09) / 1.1, 0, 1);
+          if (u <= 0) return;
+          const e = easeOutBack(u), inv = 1 - easeOutCubic(u);
+
+          const tx = xmasAnchor.x + Math.sin(ang) * R;
+          const ty = xmasAnchor.y + R * (1 - Math.cos(ang));
+          const x = lerp(xmasAnchor.x, tx, e) + Math.sin(inv * 7 + i) * inv * fs;
+          const y = lerp(canvas.height * 0.66, ty, e) + Math.sin(t * 2.2 - i * 0.45) * fs * 0.07 * u;
+          const k = scale * lerp(0.3, 1, e);
+
+          ctx.save();
+          ctx.globalAlpha = smoothstep(0, 0.35, u) * lidGate;
+          ctx.translate(x, y);
+          ctx.rotate(ang * e + inv * 2);
+          for (let d = 6; d >= 1; d--) {
+            ctx.drawImage(g.side, (-g.w / 2) * k + (ex * d) / 6, (-g.h / 2) * k + (ey * d) / 6, g.w * k, g.h * k);
+          }
+          ctx.drawImage(g.face, (-g.w / 2) * k, (-g.h / 2) * k, g.w * k, g.h * k);
+          ctx.restore();
+
+          const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 3 + i * 2.4), 6);
+          const sx = x + (hash1(i * 9.1) - 0.5) * fs * 0.8;
+          const sy = y + (hash1(i * 4.3) - 0.5) * fs;
+          drawFourPointStar(ctx, sx, sy, fs * 0.3 * Math.max(tw, inv), "#ffd6e8", u * lidGate);
+          drawFourPointStar(ctx, sx, sy, fs * 0.14 * Math.max(tw, inv), "#ffffff", u * lidGate);
+        });
+      }
+
       function resetScene() {
         const aspect = viewW / viewH;
         state.elapsed = 0; state.weaveTime = 0;
         state.pullL = 0; state.pullR = 0; state.autoPullL = false; state.autoPullR = false;
         state.opening = false; state.openTime = 0; state.openCamAdjusted = false;
+        xmasAnchor = null;
         useCustomPopClock = false; giftPopTime = 0;
         state.goalYaw = -0.46; state.goalPitch = 0.44;
         state.goalZoom = aspect < 0.78 ? 0.76 : 0.96;
@@ -2854,6 +2952,7 @@
 
         if (showGift) {
           drawBillboardSprites(t, trioP, trioScale, trioBaseY, trioAlpha, useCustomPopClock ? giftPopTime : Math.max(0, ot - 2.12), cy, sy, cp, sp, camDist, fovScale, halfW, halfH);
+          drawXmasText(t, ot, lidOpenU);
         }
         window.santaLetter?.(state.opening && state.openTime > 5.5);
         drawHandlesOverlay(t);
