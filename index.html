@@ -2839,7 +2839,7 @@
         const t = state.elapsed;
         if (state.weaveTime < T_WEAVE) {
           state.weaveTime = Math.min(T_WEAVE, state.weaveTime + dt);
-          if (state.weaveTime < T_WEAVE * 0.92) state.goalYaw += dt * 0.22;
+          if (state.weaveTime < T_WEAVE * 0.5) state.goalYaw += dt * 7;
         }
         const weaveEase = easeInOutCubic(state.weaveTime / T_WEAVE);
         if (state.autoPullL && state.pullL < 1) state.pullL = Math.min(1, state.pullL + dt * 1.45);
